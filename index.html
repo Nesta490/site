@@ -49,6 +49,12 @@
             --bg-outer: #010c14;
         }
 
+        body.berry-theme {
+            --bg-inner: #6b0b8a;
+            --bg-mid: #38044e;
+            --bg-outer: #100114;
+        }
+
         /* ============ BUBBLES ============ */
         #bubbles-container {
             position: fixed;
@@ -374,6 +380,11 @@
 
         .berry.no-animation { animation: none !important; }
 
+        /* Berry flavor recolors the blueberry models toward magenta */
+        body.berry-theme .berry {
+            filter: drop-shadow(0 10px 20px rgba(0, 0, 0, 0.3)) hue-rotate(45deg);
+        }
+
         .b1 { top: 25%; left: 30%; width: 220px; height: 220px; }
         .b2 { top: 60%; left: 42%; width: 100px; height: 100px; }
         .b3 { top: 30%; left: 62%; width: 250px; height: 250px; }
@@ -608,6 +619,13 @@
                                 <span>$2.99</span>
                             </div>
                         </div>
+                        <div class="card" data-flavor="berry">
+                            <img src="https://api.getlayers.ai/storage/v1/object/public/public/assets/soda-14ff8a788d/Blue%20Soda.png" alt="Wild Berry" style="filter: brightness(0.7) hue-rotate(70deg);">
+                            <div class="card-info">
+                                <span>Wild Berry</span>
+                                <span>$2.99</span>
+                            </div>
+                        </div>
                     </div>
                     <div class="carousel-nav">
                         <button class="nav-arrow">←</button>
@@ -645,6 +663,35 @@
         let switchSpin = 0;
         let blueTexture = null;
         let greenTexture = null;
+        let canFilter = ''; // persistent hue shift for flavors without their own texture
+
+        const CHERRY_MODEL = 'https://api.getlayers.ai/storage/v1/object/public/public/assets/soda-14ff8a788d/cherry.glb';
+        const BLUEBERRY_MODEL = 'https://api.getlayers.ai/storage/v1/object/public/public/assets/soda-14ff8a788d/blueberry.glb';
+
+        const FLAVORS = {
+            classic: {
+                colors: { inner: '#0b8a78', mid: '#044e3b', outer: '#011411' },
+                themeClass: '',
+                texture: 'green',
+                berryModel: CHERRY_MODEL,
+                canFilter: ''
+            },
+            blue: {
+                colors: { inner: '#0b4f8a', mid: '#04294e', outer: '#010c14' },
+                themeClass: 'blue-theme',
+                texture: 'blue',
+                berryModel: BLUEBERRY_MODEL,
+                canFilter: ''
+            },
+            berry: {
+                colors: { inner: '#6b0b8a', mid: '#38044e', outer: '#100114' },
+                themeClass: 'berry-theme',
+                texture: 'blue',
+                berryModel: BLUEBERRY_MODEL,
+                canFilter: 'hue-rotate(70deg)'
+            }
+        };
+        const THEME_CLASSES = ['blue-theme', 'berry-theme'];
 
         // Preload textures & Warm up shaders
         modelViewer.addEventListener('load', async () => {
@@ -683,10 +730,10 @@
             const berries = document.querySelectorAll('.berry');
             const heroCenter = document.querySelector('.hero-center');
 
+            const config = FLAVORS[flavor] || FLAVORS.classic;
+
             // 1. Background Animation
-            const targetColors = flavor === 'blue' ?
-                { inner: '#0b4f8a', mid: '#04294e', outer: '#010c14' } :
-                { inner: '#0b8a78', mid: '#044e3b', outer: '#011411' };
+            const targetColors = config.colors;
 
             gsap.to(body, {
                 '--bg-inner': targetColors.inner,
@@ -705,28 +752,21 @@
                 ease: "power2.in",
                 onUpdate: () => {
                     switchSpin = spinObj.val;
-                    modelViewer.style.filter = `blur(${spinObj.blur}px)`;
+                    modelViewer.style.filter = `${canFilter} blur(${spinObj.blur}px)`.trim();
                 },
                 onComplete: async () => {
                     // SWAP at peak
-                    if (flavor === 'blue') {
-                        body.classList.add('blue-theme');
-                        if (modelViewer.model && blueTexture) {
-                            modelViewer.model.materials.forEach(material => {
-                                if (material.pbrMetallicRoughness.baseColorTexture) {
-                                    material.pbrMetallicRoughness.baseColorTexture.setTexture(blueTexture);
-                                }
-                            });
-                        }
-                    } else {
-                        body.classList.remove('blue-theme');
-                        if (modelViewer.model && greenTexture) {
-                            modelViewer.model.materials.forEach(material => {
-                                if (material.pbrMetallicRoughness.baseColorTexture) {
-                                    material.pbrMetallicRoughness.baseColorTexture.setTexture(greenTexture);
-                                }
-                            });
-                        }
+                    THEME_CLASSES.forEach(c => body.classList.remove(c));
+                    if (config.themeClass) body.classList.add(config.themeClass);
+                    canFilter = config.canFilter;
+
+                    const targetTexture = config.texture === 'blue' ? blueTexture : greenTexture;
+                    if (modelViewer.model && targetTexture) {
+                        modelViewer.model.materials.forEach(material => {
+                            if (material.pbrMetallicRoughness.baseColorTexture) {
+                                material.pbrMetallicRoughness.baseColorTexture.setTexture(targetTexture);
+                            }
+                        });
                     }
 
                     gsap.to(spinObj, {
@@ -736,11 +776,11 @@
                         ease: "back.out(0.7)",
                         onUpdate: () => {
                             switchSpin = spinObj.val;
-                            modelViewer.style.filter = `blur(${spinObj.blur}px)`;
+                            modelViewer.style.filter = `${canFilter} blur(${spinObj.blur}px)`.trim();
                         },
                         onComplete: () => {
                             switchSpin = 0;
-                            modelViewer.style.filter = 'none';
+                            modelViewer.style.filter = canFilter || 'none';
                         }
                     });
                 }
@@ -779,7 +819,7 @@
                     duration: 0.5,
                     ease: "power2.in",
                     onComplete: () => {
-                        berry.src = flavor === 'blue' ? 'https://api.getlayers.ai/storage/v1/object/public/public/assets/soda-14ff8a788d/blueberry.glb' : 'https://api.getlayers.ai/storage/v1/object/public/public/assets/soda-14ff8a788d/cherry.glb';
+                        berry.src = config.berryModel;
                         heroCenter.style.zIndex = 50;
                     }
                 })
