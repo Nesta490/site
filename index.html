@@ -628,8 +628,8 @@
                         </div>
                     </div>
                     <div class="carousel-nav">
-                        <button class="nav-arrow">←</button>
-                        <button class="nav-arrow">→</button>
+                        <button class="nav-arrow" type="button" aria-label="Previous flavor">←</button>
+                        <button class="nav-arrow" type="button" aria-label="Next flavor">→</button>
                     </div>
                 </div>
                 <h2 class="side-title large-animation-1">
@@ -713,15 +713,31 @@
             } catch (e) { console.error("Texture preload failed", e); }
         });
 
+        function activateCard(card) {
+            if (isSwitching || !card) return;
+            cards.forEach(c => c.classList.remove('active'));
+            card.classList.add('active');
+            const flavor = card.dataset.flavor;
+            switchFlavor(flavor);
+        }
+
         cards.forEach(card => {
-            card.addEventListener('click', () => {
-                if (isSwitching) return;
-                cards.forEach(c => c.classList.remove('active'));
-                card.classList.add('active');
-                const flavor = card.dataset.flavor;
-                switchFlavor(flavor);
-            });
+            card.addEventListener('click', () => activateCard(card));
         });
+
+        // Carousel arrows step through the flavors, wrapping at both ends
+        const cardList = Array.from(cards);
+        const [prevArrow, nextArrow] = document.querySelectorAll('.nav-arrow');
+
+        function stepFlavor(direction) {
+            if (isSwitching) return;
+            const current = Math.max(0, cardList.findIndex(c => c.classList.contains('active')));
+            const next = (current + direction + cardList.length) % cardList.length;
+            activateCard(cardList[next]);
+        }
+
+        prevArrow.addEventListener('click', () => stepFlavor(-1));
+        nextArrow.addEventListener('click', () => stepFlavor(1));
 
         async function switchFlavor(flavor) {
             if (isSwitching) return;
