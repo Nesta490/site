@@ -1,7 +1,7 @@
 {
-  "name": "video",
+  "name": "starbox-tape",
   "version": "1.0.0",
-  "description": "My Remotion video",
+  "description": "VHS cut of the track day footage",
   "repository": {},
   "license": "UNLICENSED",
   "private": true,
@@ -25,6 +25,8 @@
   },
   "scripts": {
     "dev": "remotion studio",
+    "render": "remotion render TapeMix out/tape-mix.mp4",
+    "assets": "node tools/make-assets.mjs && node tools/embed-fonts.mjs",
     "build": "remotion bundle",
     "upgrade": "remotion upgrade",
     "lint": "eslint src && tsc"
