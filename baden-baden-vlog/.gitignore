@@ -1,0 +1,13 @@
+node_modules
+dist
+.DS_Store
+.env
+
+# Ignore the output video from Git but not videos you import into src/.
+out
+
+# Your footage. Drop the clips into public/footage — they stay out of Git.
+public/footage/*.mp4
+public/footage/*.mov
+public/footage/*.MP4
+public/footage/*.MOV
